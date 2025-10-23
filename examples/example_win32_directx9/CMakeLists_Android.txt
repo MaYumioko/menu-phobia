@@ -1,0 +1,78 @@
+# CMakeLists.txt for Android ImGui UI Port
+# Place this file in your Android project's jni/ or app/src/main/cpp/ directory
+
+cmake_minimum_required(VERSION 3.10.2)
+
+project(imgui_android)
+
+# Set C++ standard
+set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# ImGui source directory (adjust path as needed)
+set(IMGUI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../..)
+
+# Include directories
+include_directories(
+    ${IMGUI_DIR}
+    ${IMGUI_DIR}/backends
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+# ImGui core sources
+set(IMGUI_SOURCES
+    ${IMGUI_DIR}/imgui.cpp
+    ${IMGUI_DIR}/imgui_draw.cpp
+    ${IMGUI_DIR}/imgui_tables.cpp
+    ${IMGUI_DIR}/imgui_widgets.cpp
+)
+
+# ImGui backend sources for Android + OpenGL ES 3
+set(IMGUI_BACKEND_SOURCES
+    ${IMGUI_DIR}/backends/imgui_impl_android.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp
+)
+
+# Custom UI sources
+set(UI_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/imgui_custom_widgets.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/main_android.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/android_integration_example.cpp
+)
+
+# Create shared library
+add_library(
+    imgui_android
+    SHARED
+    ${IMGUI_SOURCES}
+    ${IMGUI_BACKEND_SOURCES}
+    ${UI_SOURCES}
+)
+
+# Find and link required libraries
+find_library(log-lib log)
+find_library(android-lib android)
+find_library(GLESv3-lib GLESv3)
+
+# Link libraries
+target_link_libraries(
+    imgui_android
+    ${log-lib}
+    ${android-lib}
+    ${GLESv3-lib}
+)
+
+# Compiler flags
+target_compile_definitions(imgui_android PRIVATE
+    IMGUI_IMPL_OPENGL_ES3
+)
+
+# Disable warnings for byte arrays (large file)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+    set_source_files_properties(
+        ${CMAKE_CURRENT_SOURCE_DIR}/main_android.cpp
+        PROPERTIES
+        COMPILE_FLAGS "-Wno-overlength-strings -Wno-c++11-long-long"
+    )
+endif()
